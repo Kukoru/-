@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BI Dashboard Mockup</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Подключение библиотеки для графиков (например, Chart.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <div class="logo">BI Mockup</div>
+        <h1>Приборная панель анализа закупок</h1>
+    </header>
+
+    <aside class="sidebar">
+        <nav>
+            <ul>
+                <li class="nav-item" data-page="supplier-analytics">Аналитика Поставщиков</li>
+                <li class="nav-item" data-page="budget-pf">План-факт Бюджета</li>
+                <li class="nav-item" data-page="order-recommendations">Рекомендации по Закупкам</li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="content">
+        <!-- Секция: Аналитика Поставщиков -->
+        <section id="supplier-analytics" class="page active">
+            <h2>Анализ Поставщиков</h2>
+            <div class="filters">
+                <label for="supplier-period">Период:</label>
+                <select id="supplier-period">
+                    <option value="month">Месяц</option>
+                    <option value="quarter">Квартал</option>
+                    <option value="year">Год</option>
+                </select>
+                <label for="supplier-category">Категория:</label>
+                <select id="supplier-category">
+                    <option value="all">Все</option>
+                    <!-- Опции категорий будут добавлены JS -->
+                </select>
+                <label for="supplier-branch">Филиал:</label>
+                <select id="supplier-branch">
+                    <option value="all">Все</option>
+                    <!-- Опции филиалов будут добавлены JS -->
+                </select>
+                <button id="apply-supplier-filters">Применить</button>
+            </div>
+            <div class="dashboard-widgets">
+                <div class="widget chart-widget">
+                    <h3>Цена vs Срок поставки</h3>
+                    <canvas id="price-delivery-chart"></canvas>
+                </div>
+                <div class="widget table-widget">
+                    <h3>KPI Поставщиков</h3>
+                    <table id="supplier-kpi-table">
+                        <thead>
+                            <tr>
+                                <th>Поставщик</th>
+                                <th>Средняя цена</th>
+                                <th>Ср. срок поставки (дни)</th>
+                                <th>% Просроченных</th>
+                                <th>Рейтинг</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Данные таблицы будут добавлены JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция: План-факт Бюджета -->
+        <section id="budget-pf" class="page">
+            <h2>План-факт Бюджета Закупок</h2>
+            <div class="filters">
+                <label for="budget-period">Период:</label>
+                <select id="budget-period">
+                    <option value="month">Месяц</option>
+                    <option value="quarter">Квартал</option>
+                </select>
+                <label for="budget-branch">Филиал:</label>
+                <select id="budget-branch">
+                    <option value="all">Все</option>
+                    <!-- Опции филиалов будут добавлены JS -->
+                </select>
+                <button id="apply-budget-filters">Применить</button>
+            </div>
+            <div class="dashboard-widgets">
+                <div class="widget chart-widget">
+                    <h3>Исполнение бюджета по месяцам</h3>
+                    <canvas id="budget-execution-chart"></canvas>
+                </div>
+                <div class="widget table-widget">
+                    <h3>Детализация бюджета</h3>
+                    <table id="budget-detail-table">
+                        <thead>
+                            <tr>
+                                <th>Филиал</th>
+                                <th>Период</th>
+                                <th>Запланировано</th>
+                                <th>Фактически потрачено</th>
+                                <th>Остаток</th>
+                                <th>% Исполнения</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Данные таблицы будут добавлены JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция: Рекомендации по Закупкам (Веб-клиент) -->
+        <section id="order-recommendations" class="page">
+            <h2>Рекомендации по Закупкам</h2>
+            <div class="filters">
+                <!-- Фильтр филиала, возможно, будет предустановлен -->
+                <label for="order-branch">Филиал:</label>
+                <select id="order-branch">
+                    <!-- Опции филиалов будут добавлены JS -->
+                </select>
+            </div>
+            <div class="dashboard-widgets">
+                <div class="widget table-widget full-width">
+                    <h3>Предложения по Заказам</h3>
+                    <table id="order-proposal-table">
+                        <thead>
+                            <tr>
+                                <th>Товар (Артикул/Наименование)</th>
+                                <th>Текущий остаток</th>
+                                <th>Прогноз продаж</th>
+                                <th>В пути</th>
+                                <th>Рекомендуемое кол-во</th>
+                                <th>Введенное кол-во</th>
+                                <th>Основа расчета</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Данные таблицы будут добавлены JS -->
+                        </tbody>
+                    </table>
+                    <button id="transfer-to-1c">Перенести в 1С</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
