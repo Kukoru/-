@@ -73,7 +73,12 @@ document.addEventListener('DOMContentLoaded', () => {
             { id: 4, name: "ООО 'Дельта'", avgPrice: 140.00, avgDelivery: 6, missedDeadlines: 8, rating: 4.0, category: "stationery", branch: "филиал-новосибирск" },
             { id: 5, name: "ИП 'Эпсилон'", avgPrice: 160.00, avgDelivery: 4, missedDeadlines: 12, rating: 3.8, category: "home-appliances", branch: "филиал-питер" }
         ],
-        categories: ["Электроника", "Бытовая техника", "Канцтовары"],
+        categories: ["electronics", "home-appliances", "stationery"],
+        categoryNames: {
+            "electronics": "Электроника",
+            "home-appliances": "Бытовая техника",
+            "stationery": "Канцтовары"
+        },
         branches: [
             { id: "филиал-москва", name: "Филиал Москва" },
             { id: "филиал-питер", name: "Филиал Питер" },
@@ -82,10 +87,13 @@ document.addEventListener('DOMContentLoaded', () => {
         budgetExecution: [
             { branch: "филиал-москва", period: "Январь", planned: 100000, actual: 95000, remaining: 5000, executionPercent: 95 },
             { branch: "филиал-москва", period: "Февраль", planned: 120000, actual: 130000, remaining: -10000, executionPercent: 108.3 },
+            { branch: "филиал-москва", period: "Март", planned: 110000, actual: 105000, remaining: 5000, executionPercent: 95.5 },
             { branch: "филиал-питер", period: "Январь", planned: 80000, actual: 78000, remaining: 2000, executionPercent: 97.5 },
             { branch: "филиал-питер", period: "Февраль", planned: 90000, actual: 85000, remaining: 5000, executionPercent: 94.4 },
+            { branch: "филиал-питер", period: "Март", planned: 95000, actual: 92000, remaining: 3000, executionPercent: 96.8 },
             { branch: "филиал-новосибирск", period: "Январь", planned: 50000, actual: 48000, remaining: 2000, executionPercent: 96.0 },
-            { branch: "филиал-новосибирск", period: "Февраль", planned: 60000, actual: 62000, remaining: -2000, executionPercent: 103.3 }
+            { branch: "филиал-новосибирск", period: "Февраль", planned: 60000, actual: 62000, remaining: -2000, executionPercent: 103.3 },
+            { branch: "филиал-новосибирск", period: "Март", planned: 55000, actual: 53000, remaining: 2000, executionPercent: 96.4 }
         ],
         orderProposals: [
             { sku: "ELEC-001", name: "Смартфон XYZ", stock: 10, forecast: 25, inTransit: 5, recommended: 10, basis: "Прогноз+Запас" },
@@ -180,7 +188,41 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function renderBudgetExecutionChart(data) {
+    // Новая функция для подготовки данных графика по выбранному филиалу
+    function getBudgetChartData(branch) {
+        let filteredData = mockData.budgetExecution;
+        
+        // Фильтруем по филиалу, если выбран не "all"
+        if (branch !== 'all') {
+            filteredData = filteredData.filter(item => item.branch === branch);
+        }
+        
+        // Группируем данные по месяцам
+        const months = ["Январь", "Февраль", "Март"];
+        const planned = [];
+        const actual = [];
+        const remaining = [];
+        
+        months.forEach(month => {
+            const monthData = filteredData.filter(item => item.period === month);
+            if (monthData.length > 0) {
+                // Суммируем данные по всем филиалам для выбранного месяца
+                const totalPlanned = monthData.reduce((sum, item) => sum + item.planned, 0);
+                const totalActual = monthData.reduce((sum, item) => sum + item.actual, 0);
+                planned.push(totalPlanned);
+                actual.push(totalActual);
+                remaining.push(totalPlanned - totalActual);
+            } else {
+                planned.push(0);
+                actual.push(0);
+                remaining.push(0);
+            }
+        });
+        
+        return { months, planned, actual, remaining };
+    }
+
+    function renderBudgetExecutionChart(branch) {
         const canvas = document.getElementById('budget-execution-chart');
         if (!canvas) {
             console.error('Canvas element #budget-execution-chart not found');
@@ -188,10 +230,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const ctx = canvas.getContext('2d');
         
-        const labels = ["Январь", "Февраль", "Март"];
-        const planned = [100000, 120000, 110000];
-        const actual = [95000, 130000, 115000];
-        const remaining = [5000, -10000, -5000];
+        const { months, planned, actual, remaining } = getBudgetChartData(branch);
+        
+        // Получаем название филиала для отображения в заголовке
+        let branchName = "Все филиалы";
+        if (branch !== 'all') {
+            const foundBranch = mockData.branches.find(b => b.id === branch);
+            if (foundBranch) {
+                branchName = foundBranch.name;
+            }
+        }
+        
+        // Обновляем заголовок графика
+        const chartTitle = document.querySelector('#budget-pf .chart-widget h3');
+        if (chartTitle) {
+            chartTitle.textContent = `Исполнение бюджета по месяцам (${branchName})`;
+        }
 
         if (window.budgetExecutionChartInstance) {
             window.budgetExecutionChartInstance.destroy();
@@ -200,7 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.budgetExecutionChartInstance = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: labels,
+                labels: months,
                 datasets: [
                     { 
                         label: 'Запланировано', 
@@ -261,10 +315,13 @@ document.addEventListener('DOMContentLoaded', () => {
             tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Нет данных</td></tr>';
             return;
         }
+        
+        // Получаем названия филиалов для отображения
         data.forEach(item => {
             const row = document.createElement('tr');
+            const branchName = mockData.branches.find(b => b.id === item.branch)?.name || item.branch;
             row.innerHTML = `
-                <td>${item.branch}</td>
+                <td>${branchName}</td>
                 <td>${item.period}</td>
                 <td>${item.planned.toLocaleString('ru-RU')}</td>
                 <td>${item.actual.toLocaleString('ru-RU')}</td>
@@ -345,7 +402,8 @@ document.addEventListener('DOMContentLoaded', () => {
             case 'budget-pf':
                 const filteredBudget = filterBudgetExecution(currentBudgetFilters);
                 renderBudgetDetailTable(filteredBudget);
-                renderBudgetExecutionChart(mockData);
+                // Передаем выбранный филиал в график
+                renderBudgetExecutionChart(currentBudgetFilters.branch);
                 break;
             case 'order-recommendations':
                 renderOrderProposalTable(mockData.orderProposals);
@@ -360,10 +418,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Заполнение фильтров (селектов)
     const supplierCategoryFilter = document.getElementById('supplier-category');
     if (supplierCategoryFilter) {
-        mockData.categories.forEach(cat => {
+        // Используем categoryNames для отображения на русском
+        Object.entries(mockData.categoryNames).forEach(([value, name]) => {
             const option = document.createElement('option');
-            option.value = cat.toLowerCase().replace(/ /g, '-');
-            option.textContent = cat;
+            option.value = value;
+            option.textContent = name;
             supplierCategoryFilter.appendChild(option);
         });
     }
@@ -410,7 +469,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const filteredBudget = filterBudgetExecution(currentBudgetFilters);
             renderBudgetDetailTable(filteredBudget);
-            renderBudgetExecutionChart(mockData);
+            // Передаем выбранный филиал в график
+            renderBudgetExecutionChart(currentBudgetFilters.branch);
         });
     }
 

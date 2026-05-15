@@ -33,7 +33,7 @@ header h1 {
 }
 
 .sidebar {
-    width: 250px;
+    width: 110px;
     background-color: #34495e;
     color: #ecf0f1;
     padding-top: 20px;
@@ -52,10 +52,19 @@ header h1 {
 }
 
 .sidebar nav li {
-    padding: 12px 20px;
+    padding: 10px 8px;
     cursor: pointer;
     transition: background-color 0.2s ease;
     border-left: 3px solid transparent;
+    white-space: normal;
+    word-wrap: break-word;
+    line-height: 1.3;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85em;
+    text-align: center;
 }
 
 .sidebar nav li:hover {
@@ -70,8 +79,8 @@ header h1 {
 
 .content {
     flex-grow: 1;
-    padding: 20px;
-    margin-left: 250px;
+    padding: 20px 40px 20px 40px;
+    margin-left: 110px;
     overflow-y: auto;
     height: calc(100vh - 70px);
     box-sizing: border-box;
@@ -104,23 +113,25 @@ header h1 {
     flex-wrap: wrap;
     justify-content: flex-start;
     margin-bottom: 20px;
+    max-width: fit-content;
 }
 
 .filters label {
     font-weight: bold;
+    font-size: 0.9em;
 }
 
 .filters select, .filters button {
-    padding: 8px 12px;
+    padding: 6px 10px;
     border: 1px solid #ccc;
     border-radius: 4px;
-    font-size: 0.9em;
+    font-size: 0.85em;
     cursor: pointer;
     background-color: white;
 }
 
 .filters select {
-    min-width: 100px;
+    min-width: 90px;
 }
 
 .filters button {
@@ -136,7 +147,7 @@ header h1 {
 
 .dashboard-widgets {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); /* Общая сетка */
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 20px;
     width: 100%;
 }
@@ -149,7 +160,13 @@ header h1 {
     display: flex;
     flex-direction: column;
     align-items: center;
-    overflow: hidden;
+    overflow: visible;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.widget.table-widget {
+    padding: 20px;
 }
 
 .widget.full-width {
@@ -173,8 +190,8 @@ header h1 {
 
 .table-widget {
     align-items: flex-start;
-    /* Убираем flex-shrink: 0; чтобы разрешить сжатие, если сетка этого требует */
-    /* flex-shrink: 0; */
+    width: 100%;
+    overflow-x: auto;
 }
 
 .table-widget table {
@@ -182,27 +199,158 @@ header h1 {
     border-collapse: collapse;
     margin-top: 10px;
     flex-grow: 1;
-    /* Попытка предотвратить слишком сильное сжатие таблицы */
-    /* min-width: 800px; */ /* Это может помочь, но зависит от контента */
+    table-layout: fixed;
 }
 
 .table-widget th, .table-widget td {
     border: 1px solid #e0e0e0;
-    padding: 8px; /* Уменьшаем padding */
+    padding: 6px 8px;
     text-align: left;
-    white-space: nowrap; /* Предотвращает перенос текста в ячейках */
+    white-space: nowrap;
 }
 
 .table-widget th {
     background-color: #f0f0f0;
     font-weight: bold;
-    font-size: 0.9em; /* Уменьшаем шрифт */
+    font-size: 0.85em;
 }
 
 .table-widget td {
-    font-size: 0.9em; /* Уменьшаем шрифт */
+    font-size: 0.85em;
 }
 
+#supplier-kpi-table {
+    table-layout: fixed;
+}
+
+#supplier-kpi-table th,
+#supplier-kpi-table td {
+    padding: 6px 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#supplier-kpi-table th:nth-child(1),
+#supplier-kpi-table td:nth-child(1) {
+    width: 100px;
+}
+
+#supplier-kpi-table th:nth-child(2),
+#supplier-kpi-table td:nth-child(2) {
+    width: 95px;
+}
+
+#supplier-kpi-table th:nth-child(3),
+#supplier-kpi-table td:nth-child(3) {
+    width: 140px;
+}
+
+#supplier-kpi-table th:nth-child(4),
+#supplier-kpi-table td:nth-child(4) {
+    width: 105px;
+}
+
+#supplier-kpi-table th:last-child,
+#supplier-kpi-table td:last-child {
+    width: 45px;
+    min-width: 45px;
+    text-align: center;
+}
+
+#budget-detail-table {
+    table-layout: fixed;
+}
+
+#budget-detail-table th,
+#budget-detail-table td {
+    padding: 6px 6px;
+}
+
+#budget-detail-table th:nth-child(4) {
+    white-space: normal;
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+#budget-detail-table th:nth-child(1),
+#budget-detail-table td:nth-child(1) {
+    width: 130px;
+}
+
+#budget-detail-table th:nth-child(2),
+#budget-detail-table td:nth-child(2) {
+    width: 65px;
+}
+
+#budget-detail-table th:nth-child(3),
+#budget-detail-table td:nth-child(3) {
+    width: 95px;
+}
+
+#budget-detail-table th:nth-child(4),
+#budget-detail-table td:nth-child(4) {
+    width: 85px;
+}
+
+#budget-detail-table th:nth-child(5),
+#budget-detail-table td:nth-child(5) {
+    width: 70px;
+}
+
+#budget-detail-table th:nth-child(6),
+#budget-detail-table td:nth-child(6) {
+    width: 100px;
+}
+
+/* Стили для таблицы предложений по заказам */
+#order-proposal-table {
+    table-layout: fixed;
+}
+
+#order-proposal-table th,
+#order-proposal-table td {
+    padding: 6px 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Уменьшаем первый столбец (Товар) */
+#order-proposal-table th:nth-child(1),
+#order-proposal-table td:nth-child(1) {
+    width: 160px;
+}
+
+/* Увеличиваем столбец "Рекомендуемое кол-во" */
+#order-proposal-table th:nth-child(5),
+#order-proposal-table td:nth-child(5) {
+    width: 110px;
+}
+
+/* Остальные столбцы */
+#order-proposal-table th:nth-child(2),
+#order-proposal-table td:nth-child(2) {
+    width: 70px;
+}
+
+#order-proposal-table th:nth-child(3),
+#order-proposal-table td:nth-child(3) {
+    width: 70px;
+}
+
+#order-proposal-table th:nth-child(4),
+#order-proposal-table td:nth-child(4) {
+    width: 60px;
+}
+
+#order-proposal-table th:nth-child(6),
+#order-proposal-table td:nth-child(6) {
+    width: 80px;
+}
+
+#order-proposal-table th:nth-child(7),
+#order-proposal-table td:nth-child(7) {
+    width: 100px;
+}
 
 .table-widget tbody tr:nth-child(even) {
     background-color: #f9f9f9;
@@ -213,8 +361,8 @@ header h1 {
 }
 
 .table-widget input[type="number"] {
-    width: 80px;
-    padding: 5px;
+    width: 60px;
+    padding: 4px;
     border: 1px solid #ccc;
     border-radius: 4px;
 }
@@ -222,13 +370,13 @@ header h1 {
 #transfer-to-1c {
     display: block;
     margin-top: 15px;
-    padding: 10px 20px;
+    padding: 8px 16px;
     background-color: #27ae60;
     color: white;
     border: none;
     border-radius: 4px;
     cursor: pointer;
-    font-size: 1em;
+    font-size: 0.9em;
     transition: background-color 0.2s ease;
     align-self: center;
     flex-shrink: 0;
@@ -238,48 +386,106 @@ header h1 {
     background-color: #229954;
 }
 
-/* --- Медиа-запросы для настройки сетки --- */
-
-/* На экранах шириной до 992px (средний размер) */
 @media (max-width: 992px) {
     .dashboard-widgets {
-        grid-template-columns: 1fr; /* Все виджеты в одну колонку */
+        grid-template-columns: 1fr;
     }
     .dashboard-widgets .widget {
         grid-column: unset;
     }
 }
 
-/* На больших экранах (от 992px) */
 @media (min-width: 992px) {
-    /* На странице "План-факт Бюджета" явно задаем 2 колонки */
     #budget-pf .dashboard-widgets {
-        grid-template-columns: 1fr 1fr; /* Две колонки равной ширины */
+        grid-template-columns: 1fr 1fr;
     }
 
-    /* Убедимся, что виджеты занимают по одной колонке */
     #budget-pf .dashboard-widgets .widget {
         grid-column: span 1;
     }
-
-    /* Для таблицы, попробуем использовать overflow-x: auto, если она не влезает */
-    /* Это позволит прокручивать ее горизонтально, если ширина контента очень большая */
-    #budget-pf .dashboard-widgets .table-widget {
-        overflow-x: auto; /* Включаем горизонтальную прокрутку для виджета таблицы */
-        align-items: flex-start; /* Выравниваем по верхнему краю */
-    }
-
-    /* Сбросим width: 100% для таблицы, чтобы она могла растягиваться */
-    #budget-pf .dashboard-widgets .table-widget table {
-       width: auto; /* Позволим таблице определить свою ширину */
-       min-width: 700px; /* Зададим минимальную ширину, чтобы она не сжималась до совсем маленькой */
-       /* Если 700px мало, увеличьте это значение */
-    }
 }
 
-/* Адаптация для ОЧЕНЬ узких экранов (телефоны) */
 @media (max-width: 768px) {
     .dashboard-widgets {
-        grid-template-columns: 1fr; /* Всегда одна колонка */
+        grid-template-columns: 1fr;
+    }
+    
+    .content {
+        padding: 15px 20px 15px 20px;
+    }
+    
+    .table-widget th, 
+    .table-widget td {
+        padding: 4px 6px;
+        font-size: 0.75em;
+    }
+    
+    #supplier-kpi-table th,
+    #supplier-kpi-table td {
+        padding: 4px 4px;
+    }
+    
+    .widget.table-widget {
+        padding: 15px;
+    }
+    
+    #budget-detail-table th:nth-child(1),
+    #budget-detail-table td:nth-child(1) {
+        width: 110px;
+    }
+    
+    #budget-detail-table th:nth-child(4),
+    #budget-detail-table td:nth-child(4) {
+        width: 75px;
+    }
+    
+    #budget-detail-table th:nth-child(5),
+    #budget-detail-table td:nth-child(5) {
+        width: 60px;
+    }
+    
+    #budget-detail-table th:nth-child(6),
+    #budget-detail-table td:nth-child(6) {
+        width: 90px;
+    }
+    
+    /* Адаптация для таблицы предложений на мобильных */
+    #order-proposal-table th:nth-child(1),
+    #order-proposal-table td:nth-child(1) {
+        width: 120px;
+    }
+    
+    #order-proposal-table th:nth-child(5),
+    #order-proposal-table td:nth-child(5) {
+        width: 85px;
+    }
+    
+    #order-proposal-table th:nth-child(2),
+    #order-proposal-table td:nth-child(2),
+    #order-proposal-table th:nth-child(3),
+    #order-proposal-table td:nth-child(3),
+    #order-proposal-table th:nth-child(4),
+    #order-proposal-table td:nth-child(4),
+    #order-proposal-table th:nth-child(6),
+    #order-proposal-table td:nth-child(6) {
+        width: 55px;
+    }
+    
+    #order-proposal-table th:nth-child(7),
+    #order-proposal-table td:nth-child(7) {
+        width: 70px;
+    }
+    
+    .sidebar {
+        width: 85px;
+    }
+    
+    .content {
+        margin-left: 85px;
+    }
+    
+    .sidebar nav li {
+        padding: 8px 5px;
+        font-size: 0.7em;
     }
 }
