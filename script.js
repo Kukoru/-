@@ -1,501 +1,502 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const navItems = document.querySelectorAll('.nav-item');
-    const pages = document.querySelectorAll('.page');
-    // Используем переменную для отслеживания текущей активной страницы
-    let currentPageId = 'supplier-analytics';
-
-    // --- Добавляем недостающие переменные для фильтров ---
-    let currentSupplierFilters = {
-        period: 'month',
-        category: 'all',
-        branch: 'all'
+    let suppliersData = [
+        { id: 1, name: "ООО 'Альфа'", avgPrice: 150.50, avgDelivery: 5, missedDeadlines: 10, rating: 4.2, category: "electronics", branch: "филиал-москва" },
+        { id: 2, name: "ИП 'Бета'", avgPrice: 130.20, avgDelivery: 7, missedDeadlines: 5, rating: 4.8, category: "home-appliances", branch: "филиал-питер" },
+        { id: 3, name: "ООО 'Гамма'", avgPrice: 170.00, avgDelivery: 3, missedDeadlines: 15, rating: 3.5, category: "electronics", branch: "филиал-москва" },
+        { id: 4, name: "ООО 'Дельта'", avgPrice: 140.00, avgDelivery: 6, missedDeadlines: 8, rating: 4.0, category: "stationery", branch: "филиал-новосибирск" },
+        { id: 5, name: "ИП 'Эпсилон'", avgPrice: 160.00, avgDelivery: 4, missedDeadlines: 12, rating: 3.8, category: "home-appliances", branch: "филиал-питер" }
+    ];
+    
+    let nextId = 6;
+    
+    const categoryNames = {
+        "electronics": "Электроника",
+        "home-appliances": "Бытовая техника",
+        "stationery": "Канцтовары"
     };
     
-    let currentBudgetFilters = {
-        period: 'month',
-        branch: 'all'
+    const branchNames = {
+        "филиал-москва": "Филиал Москва",
+        "филиал-питер": "Филиал Питер",
+        "филиал-новосибирск": "Филиал Новосибирск"
     };
-
-    // --- Логика навигации ---
-
-    // Функция для установки активного состояния для пунктов меню и секций контента
-    function setActivePage(pageId) {
-        console.log(`Setting active page: ${pageId}`);
-
-        // Сначала снимаем класс 'active' со всех элементов
-        navItems.forEach(ni => ni.classList.remove('active'));
-        pages.forEach(page => page.classList.remove('active'));
-
-        // Находим и активируем нужный пункт меню
-        const activeNavItem = document.querySelector(`.nav-item[data-page="${pageId}"]`);
-        if (activeNavItem) {
-            activeNavItem.classList.add('active');
-            console.log(`Added 'active' to nav item for: ${pageId}`);
-        } else {
-            console.error(`Nav item not found for page: ${pageId}`);
-        }
-
-        // Находим и показываем нужную секцию контента
-        const activePageElement = document.getElementById(pageId);
-        if (activePageElement) {
-            activePageElement.classList.add('active');
-            console.log(`Added 'active' to page element: ${pageId}`);
-        } else {
-            console.error(`Page element not found for ID: ${pageId}`);
+    
+    const mockBudget = [
+        { branch: "филиал-москва", period: "Январь", planned: 100000, actual: 95000, remaining: 5000, executionPercent: 95 },
+        { branch: "филиал-москва", period: "Февраль", planned: 120000, actual: 130000, remaining: -10000, executionPercent: 108.3 },
+        { branch: "филиал-москва", period: "Март", planned: 110000, actual: 105000, remaining: 5000, executionPercent: 95.5 },
+        { branch: "филиал-питер", period: "Январь", planned: 80000, actual: 78000, remaining: 2000, executionPercent: 97.5 },
+        { branch: "филиал-питер", period: "Февраль", planned: 90000, actual: 85000, remaining: 5000, executionPercent: 94.4 },
+        { branch: "филиал-питер", period: "Март", planned: 95000, actual: 92000, remaining: 3000, executionPercent: 96.8 },
+        { branch: "филиал-новосибирск", period: "Январь", planned: 50000, actual: 48000, remaining: 2000, executionPercent: 96.0 },
+        { branch: "филиал-новосибирск", period: "Февраль", planned: 60000, actual: 62000, remaining: -2000, executionPercent: 103.3 },
+        { branch: "филиал-новосибирск", period: "Март", planned: 55000, actual: 53000, remaining: 2000, executionPercent: 96.4 }
+    ];
+    
+    const orderProposals = [
+        { sku: "ELEC-001", name: "Смартфон XYZ", stock: 10, forecast: 25, inTransit: 5, recommended: 10, basis: "Прогноз+Запас" },
+        { sku: "HOME-010", name: "Чайник", stock: 5, forecast: 15, inTransit: 0, recommended: 10, basis: "Прогноз" },
+        { sku: "OFFICE-101", name: "Ручка синяя", stock: 100, forecast: 200, inTransit: 50, recommended: 50, basis: "Прогноз+Запас" }
+    ];
+    
+    let priceDeliveryChartInstance = null;
+    let budgetExecutionChartInstance = null;
+    
+    function showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.className = `notification ${type}`;
+        notification.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-info-circle'}"></i> ${message}`;
+        document.body.appendChild(notification);
+        setTimeout(() => {
+            notification.style.opacity = '0';
+            setTimeout(() => notification.remove(), 300);
+        }, 3000);
+    }
+    
+    function updateLastUpdateTime() {
+        const timeSpan = document.getElementById('last-update-time');
+        if (timeSpan) {
+            timeSpan.textContent = new Date().toLocaleTimeString('ru-RU');
         }
     }
-
-    // Добавляем обработчики событий для пунктов меню
-    navItems.forEach(item => {
-        item.addEventListener('click', () => {
-            const targetPage = item.getAttribute('data-page');
-            console.log(`Nav item clicked. Target page: ${targetPage}`);
-
-            // Проверяем, что мы переходим на другую страницу, чтобы избежать лишних действий
-            if (targetPage !== currentPageId) {
-                currentPageId = targetPage; // Обновляем текущую страницу
-                console.log(`Navigating to: ${currentPageId}`);
-
-                setActivePage(currentPageId);      // Обновляем визуальное состояние (классы 'active')
-                loadPageContent(currentPageId);   // Загружаем данные и рендерим контент для новой страницы
-            } else {
-                console.log(`Already on page: ${targetPage}. No navigation needed.`);
-            }
-        });
-    });
-
-    // --- Данные для макета (имитация данных из API/БД) ---
-    const mockData = {
-        suppliers: [
-            { id: 1, name: "ООО 'Альфа'", avgPrice: 150.50, avgDelivery: 5, missedDeadlines: 10, rating: 4.2, category: "electronics", branch: "филиал-москва" },
-            { id: 2, name: "ИП 'Бета'", avgPrice: 130.20, avgDelivery: 7, missedDeadlines: 5, rating: 4.8, category: "home-appliances", branch: "филиал-питер" },
-            { id: 3, name: "ООО 'Гамма'", avgPrice: 170.00, avgDelivery: 3, missedDeadlines: 15, rating: 3.5, category: "electronics", branch: "филиал-москва" },
-            { id: 4, name: "ООО 'Дельта'", avgPrice: 140.00, avgDelivery: 6, missedDeadlines: 8, rating: 4.0, category: "stationery", branch: "филиал-новосибирск" },
-            { id: 5, name: "ИП 'Эпсилон'", avgPrice: 160.00, avgDelivery: 4, missedDeadlines: 12, rating: 3.8, category: "home-appliances", branch: "филиал-питер" }
-        ],
-        categories: ["electronics", "home-appliances", "stationery"],
-        categoryNames: {
-            "electronics": "Электроника",
-            "home-appliances": "Бытовая техника",
-            "stationery": "Канцтовары"
-        },
-        branches: [
-            { id: "филиал-москва", name: "Филиал Москва" },
-            { id: "филиал-питер", name: "Филиал Питер" },
-            { id: "филиал-новосибирск", name: "Филиал Новосибирск" }
-        ],
-        budgetExecution: [
-            { branch: "филиал-москва", period: "Январь", planned: 100000, actual: 95000, remaining: 5000, executionPercent: 95 },
-            { branch: "филиал-москва", period: "Февраль", planned: 120000, actual: 130000, remaining: -10000, executionPercent: 108.3 },
-            { branch: "филиал-москва", period: "Март", planned: 110000, actual: 105000, remaining: 5000, executionPercent: 95.5 },
-            { branch: "филиал-питер", period: "Январь", planned: 80000, actual: 78000, remaining: 2000, executionPercent: 97.5 },
-            { branch: "филиал-питер", period: "Февраль", planned: 90000, actual: 85000, remaining: 5000, executionPercent: 94.4 },
-            { branch: "филиал-питер", period: "Март", planned: 95000, actual: 92000, remaining: 3000, executionPercent: 96.8 },
-            { branch: "филиал-новосибирск", period: "Январь", planned: 50000, actual: 48000, remaining: 2000, executionPercent: 96.0 },
-            { branch: "филиал-новосибирск", period: "Февраль", planned: 60000, actual: 62000, remaining: -2000, executionPercent: 103.3 },
-            { branch: "филиал-новосибирск", period: "Март", planned: 55000, actual: 53000, remaining: 2000, executionPercent: 96.4 }
-        ],
-        orderProposals: [
-            { sku: "ELEC-001", name: "Смартфон XYZ", stock: 10, forecast: 25, inTransit: 5, recommended: 10, basis: "Прогноз+Запас" },
-            { sku: "HOME-010", name: "Чайник", stock: 5, forecast: 15, inTransit: 0, recommended: 10, basis: "Прогноз" },
-            { sku: "OFFICE-101", name: "Ручка синяя", stock: 100, forecast: 200, inTransit: 50, recommended: 50, basis: "Прогноз+Запас" }
-        ]
-    };
-
-    // --- Вспомогательные функции ---
-    function sanitizeFilterValue(value) {
-        if (value === 'all') return 'all';
-        return value;
-    }
-
-    // --- Функции отрисовки виджетов ---
-
-    function renderPriceDeliveryChart(data) {
-        const canvas = document.getElementById('price-delivery-chart');
-        if (!canvas) {
-            console.error('Canvas element #price-delivery-chart not found');
-            return;
-        }
-        const ctx = canvas.getContext('2d');
-        
-        const scatterData = data.map(s => ({
-            x: s.avgPrice,
-            y: s.avgDelivery,
-            r: s.missedDeadlines / 2,
-            label: s.name,
-            missed: s.missedDeadlines
-        }));
-
-        if (window.priceDeliveryChartInstance) {
-            window.priceDeliveryChartInstance.destroy();
-        }
-
-        window.priceDeliveryChartInstance = new Chart(ctx, {
-            type: 'bubble',
-            data: {
-                datasets: [{
-                    label: 'Поставщики',
-                    data: scatterData,
-                    backgroundColor: 'rgba(54, 162, 235, 0.6)',
-                    borderColor: 'rgba(54, 162, 235, 1)',
-                    borderWidth: 1,
-                    pointRadius: 5
-                }]
-            },
-            options: {
-                responsive: true, 
-                maintainAspectRatio: false,
-                plugins: { 
-                    tooltip: { 
-                        callbacks: { 
-                            label: function(context) { 
-                                let label = context.dataset.label || ''; 
-                                if (label) { label += ': '; } 
-                                const point = context.raw; 
-                                label += `${point.label} (Цена: ${point.x.toFixed(2)}, Срок: ${point.y} дн., Просрочено: ${point.missed}%)`; 
-                                return label; 
-                            } 
-                        } 
-                    } 
-                },
-                scales: { 
-                    x: { title: { display: true, text: 'Средняя цена' } }, 
-                    y: { title: { display: true, text: 'Средний срок поставки (дни)' } } 
-                }
-            }
+    
+    function makeTableSortable(tableId) {
+        const table = document.querySelector(tableId);
+        if (!table) return;
+        const headers = table.querySelectorAll('th.sortable-header');
+        headers.forEach((header, index) => {
+            const newHeader = header.cloneNode(true);
+            header.parentNode.replaceChild(newHeader, header);
+            newHeader.addEventListener('click', () => {
+                const tbody = table.querySelector('tbody');
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                const isAsc = newHeader.classList.contains('asc');
+                document.querySelectorAll(`${tableId} th.sortable-header`).forEach(h => h.classList.remove('asc', 'desc'));
+                if (!isAsc) newHeader.classList.add('asc');
+                else newHeader.classList.add('desc');
+                rows.sort((a, b) => {
+                    let aVal = a.cells[index]?.innerText.trim().replace('%', '') || '';
+                    let bVal = b.cells[index]?.innerText.trim().replace('%', '') || '';
+                    const aNum = parseFloat(aVal);
+                    const bNum = parseFloat(bVal);
+                    if (!isNaN(aNum) && !isNaN(bNum)) return isAsc ? aNum - bNum : bNum - aNum;
+                    return isAsc ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+                });
+                rows.forEach(row => tbody.appendChild(row));
+                showNotification('Сортировка применена', 'success');
+            });
         });
     }
-
-    function renderSupplierKPITable(data) {
+    
+    function renderSupplierTable(data) {
         const tableBody = document.querySelector('#supplier-kpi-table tbody');
         if (!tableBody) return;
-        
         tableBody.innerHTML = '';
-        if (!data || data.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Нет данных</td></tr>';
-            return;
-        }
+        
         data.forEach(supplier => {
             const row = document.createElement('tr');
+            row.dataset.id = supplier.id;
             row.innerHTML = `
-                <td>${supplier.name}</td>
-                <td>${supplier.avgPrice.toFixed(2)}</td>
-                <td>${supplier.avgDelivery}</td>
-                <td>${supplier.missedDeadlines}%</td>
-                <td>${supplier.rating}</td>
+                <td style="white-space: nowrap;">${supplier.name}</td>
+                <td style="white-space: nowrap;">${supplier.avgPrice.toFixed(2)}</td>
+                <td style="white-space: nowrap;">${supplier.avgDelivery}</td>
+                <td style="white-space: nowrap;">${supplier.missedDeadlines}%</td>
+                <td style="white-space: nowrap;">${supplier.rating}</td>
+                <td style="white-space: nowrap;">${categoryNames[supplier.category]}</td>
+                <td style="white-space: nowrap;">${branchNames[supplier.branch]}</td>
+                <td class="supplier-actions" style="white-space: nowrap; text-align: center;">
+                    <button class="edit-supplier-btn" data-id="${supplier.id}" title="Редактировать"><i class="fas fa-edit"></i></button>
+                    <button class="delete-supplier-btn" data-id="${supplier.id}" title="Удалить"><i class="fas fa-trash"></i></button>
+                </td>
             `;
             tableBody.appendChild(row);
         });
-    }
-
-    // Новая функция для подготовки данных графика по выбранному филиалу
-    function getBudgetChartData(branch) {
-        let filteredData = mockData.budgetExecution;
         
-        // Фильтруем по филиалу, если выбран не "all"
-        if (branch !== 'all') {
-            filteredData = filteredData.filter(item => item.branch === branch);
-        }
-        
-        // Группируем данные по месяцам
-        const months = ["Январь", "Февраль", "Март"];
-        const planned = [];
-        const actual = [];
-        const remaining = [];
-        
-        months.forEach(month => {
-            const monthData = filteredData.filter(item => item.period === month);
-            if (monthData.length > 0) {
-                // Суммируем данные по всем филиалам для выбранного месяца
-                const totalPlanned = monthData.reduce((sum, item) => sum + item.planned, 0);
-                const totalActual = monthData.reduce((sum, item) => sum + item.actual, 0);
-                planned.push(totalPlanned);
-                actual.push(totalActual);
-                remaining.push(totalPlanned - totalActual);
-            } else {
-                planned.push(0);
-                actual.push(0);
-                remaining.push(0);
-            }
+        document.querySelectorAll('.edit-supplier-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.dataset.id);
+                editSupplier(id);
+            });
         });
         
-        return { months, planned, actual, remaining };
+        document.querySelectorAll('.delete-supplier-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const id = parseInt(btn.dataset.id);
+                if (confirm('Удалить поставщика?')) {
+                    suppliersData = suppliersData.filter(s => s.id !== id);
+                    applyFiltersAndRender();
+                    updateCharts();
+                    showNotification('Поставщик удален', 'success');
+                }
+            });
+        });
+        
+        makeTableSortable('#supplier-kpi-table');
+        
+        setTimeout(() => {
+            const container = document.querySelector('.supplier-table-container');
+            if (container) container.style.width = '100%';
+            const widget = document.querySelector('#supplier-analytics .table-widget');
+            if (widget) widget.style.width = '100%';
+        }, 10);
     }
-
+    
+    function editSupplier(id) {
+        const supplier = suppliersData.find(s => s.id === id);
+        if (!supplier) return;
+        
+        const newName = prompt('Название поставщика:', supplier.name);
+        if (newName && newName.trim()) supplier.name = newName.trim();
+        
+        const newPrice = prompt('Средняя цена:', supplier.avgPrice);
+        if (newPrice && !isNaN(parseFloat(newPrice))) supplier.avgPrice = parseFloat(newPrice);
+        
+        const newDelivery = prompt('Срок поставки (дни):', supplier.avgDelivery);
+        if (newDelivery && !isNaN(parseInt(newDelivery))) supplier.avgDelivery = parseInt(newDelivery);
+        
+        const newMissed = prompt('% просроченных:', supplier.missedDeadlines);
+        if (newMissed && !isNaN(parseInt(newMissed))) supplier.missedDeadlines = parseInt(newMissed);
+        
+        const newRating = prompt('Рейтинг (1-5):', supplier.rating);
+        if (newRating && !isNaN(parseFloat(newRating))) supplier.rating = parseFloat(newRating);
+        
+        applyFiltersAndRender();
+        updateCharts();
+        showNotification('Данные поставщика обновлены', 'success');
+    }
+    
+    function getFilteredSuppliers() {
+        const category = document.getElementById('supplier-category')?.value || 'all';
+        const branch = document.getElementById('supplier-branch')?.value || 'all';
+        
+        let filtered = [...suppliersData];
+        if (category !== 'all') filtered = filtered.filter(s => s.category === category);
+        if (branch !== 'all') filtered = filtered.filter(s => s.branch === branch);
+        return filtered;
+    }
+    
+    function applyFiltersAndRender() {
+        const filtered = getFilteredSuppliers();
+        renderSupplierTable(filtered);
+        return filtered;
+    }
+    
+    function renderPriceDeliveryChart(data) {
+        const canvas = document.getElementById('price-delivery-chart');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const scatterData = data.map(s => ({
+            x: s.avgPrice, y: s.avgDelivery, r: s.missedDeadlines / 2,
+            label: s.name, missed: s.missedDeadlines
+        }));
+        if (priceDeliveryChartInstance) priceDeliveryChartInstance.destroy();
+        priceDeliveryChartInstance = new Chart(ctx, {
+            type: 'bubble',
+            data: { datasets: [{ label: 'Поставщики', data: scatterData, backgroundColor: 'rgba(54, 162, 235, 0.6)', borderColor: 'rgba(54, 162, 235, 1)', borderWidth: 1 }] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { tooltip: { callbacks: { label: function(context) { 
+                    const point = context.raw;
+                    return `${point.label} (Цена: ${point.x.toFixed(2)}, Срок: ${point.y} дн., Просрочено: ${point.missed}%)`;
+                } } } },
+                scales: { x: { title: { display: true, text: 'Средняя цена' } }, y: { title: { display: true, text: 'Средний срок поставки (дни)' } } }
+            }
+        });
+    }
+    
+    function renderSupplierKPICards(data) {
+        const container = document.querySelector('#supplier-analytics .dashboard-widgets');
+        const existingCards = document.querySelector('.kpi-cards');
+        if (existingCards) existingCards.remove();
+        
+        if (data && data.length) {
+            const totalSuppliers = data.length;
+            const avgRating = (data.reduce((sum, s) => sum + s.rating, 0) / totalSuppliers).toFixed(1);
+            const avgDelivery = (data.reduce((sum, s) => sum + s.avgDelivery, 0) / totalSuppliers).toFixed(1);
+            const totalMissed = (data.reduce((sum, s) => sum + s.missedDeadlines, 0) / totalSuppliers).toFixed(1);
+            
+            const kpiHTML = `
+                <div class="kpi-cards">
+                    <div class="kpi-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <i class="fas fa-users"></i><h4>Всего поставщиков</h4>
+                        <div class="kpi-value">${totalSuppliers}</div>
+                    </div>
+                    <div class="kpi-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                        <i class="fas fa-star"></i><h4>Средний рейтинг</h4>
+                        <div class="kpi-value">${avgRating}</div><div class="kpi-unit">из 5.0</div>
+                    </div>
+                    <div class="kpi-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                        <i class="fas fa-clock"></i><h4>Средний срок поставки</h4>
+                        <div class="kpi-value">${avgDelivery}</div><div class="kpi-unit">дней</div>
+                    </div>
+                    <div class="kpi-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                        <i class="fas fa-exclamation-triangle"></i><h4>Просрочки в среднем</h4>
+                        <div class="kpi-value">${totalMissed}%</div>
+                    </div>
+                </div>
+            `;
+            if (container) container.insertAdjacentHTML('afterbegin', kpiHTML);
+        }
+    }
+    
+    function updateCharts() {
+        const filtered = getFilteredSuppliers();
+        renderPriceDeliveryChart(filtered);
+        renderSupplierKPICards(filtered);
+    }
+    
+    function renderBudgetDetailTable(data) {
+        const tableBody = document.querySelector('#budget-detail-table tbody');
+        if (!tableBody) return;
+        tableBody.innerHTML = '';
+        data.forEach(item => {
+            const row = document.createElement('tr');
+            row.innerHTML = `<td>${branchNames[item.branch] || item.branch}</td><td>${item.period}</td><td>${item.planned.toLocaleString('ru-RU')}</td><td>${item.actual.toLocaleString('ru-RU')}</td><td>${item.remaining.toLocaleString('ru-RU')}</td><td>${item.executionPercent.toFixed(1)}%</td>`;
+            tableBody.appendChild(row);
+        });
+        makeTableSortable('#budget-detail-table');
+    }
+    
     function renderBudgetExecutionChart(branch) {
         const canvas = document.getElementById('budget-execution-chart');
-        if (!canvas) {
-            console.error('Canvas element #budget-execution-chart not found');
-            return;
-        }
+        if (!canvas) return;
         const ctx = canvas.getContext('2d');
-        
-        const { months, planned, actual, remaining } = getBudgetChartData(branch);
-        
-        // Получаем название филиала для отображения в заголовке
-        let branchName = "Все филиалы";
-        if (branch !== 'all') {
-            const foundBranch = mockData.branches.find(b => b.id === branch);
-            if (foundBranch) {
-                branchName = foundBranch.name;
+        let filtered = branch === 'all' ? mockBudget : mockBudget.filter(b => b.branch === branch);
+        const months = ["Январь", "Февраль", "Март"];
+        const planned = [], actual = [], remaining = [];
+        months.forEach(month => {
+            const monthData = filtered.filter(item => item.period === month);
+            if (monthData.length > 0) {
+                planned.push(monthData.reduce((sum, item) => sum + item.planned, 0));
+                actual.push(monthData.reduce((sum, item) => sum + item.actual, 0));
+                remaining.push(monthData.reduce((sum, item) => sum + (item.planned - item.actual), 0));
+            } else {
+                planned.push(0); actual.push(0); remaining.push(0);
             }
-        }
-        
-        // Обновляем заголовок графика
+        });
+        let branchName = branch === 'all' ? "Все филиалы" : (branchNames[branch] || branch);
         const chartTitle = document.querySelector('#budget-pf .chart-widget h3');
-        if (chartTitle) {
-            chartTitle.textContent = `Исполнение бюджета по месяцам (${branchName})`;
-        }
-
-        if (window.budgetExecutionChartInstance) {
-            window.budgetExecutionChartInstance.destroy();
-        }
-
-        window.budgetExecutionChartInstance = new Chart(ctx, {
+        if (chartTitle) chartTitle.textContent = `Исполнение бюджета по месяцам (${branchName})`;
+        if (budgetExecutionChartInstance) budgetExecutionChartInstance.destroy();
+        budgetExecutionChartInstance = new Chart(ctx, {
             type: 'bar',
             data: {
                 labels: months,
                 datasets: [
-                    { 
-                        label: 'Запланировано', 
-                        data: planned, 
-                        backgroundColor: 'rgba(54, 162, 235, 0.7)', 
-                        borderColor: 'rgba(54, 162, 235, 1)', 
-                        borderWidth: 1 
-                    },
-                    { 
-                        label: 'Фактически потрачено', 
-                        data: actual, 
-                        backgroundColor: 'rgba(255, 99, 132, 0.7)', 
-                        borderColor: 'rgba(255, 99, 132, 1)', 
-                        borderWidth: 1 
-                    },
-                    { 
-                        label: 'Остаток бюджета', 
-                        data: remaining, 
-                        type: 'line', 
-                        borderColor: 'rgba(75, 192, 192, 1)', 
-                        backgroundColor: 'rgba(75, 192, 192, 0.2)', 
-                        fill: false, 
-                        tension: 0.1 
-                    }
+                    { label: 'Запланировано', data: planned, backgroundColor: 'rgba(54, 162, 235, 0.7)', borderColor: 'rgba(54, 162, 235, 1)', borderWidth: 1 },
+                    { label: 'Фактически потрачено', data: actual, backgroundColor: 'rgba(255, 99, 132, 0.7)', borderColor: 'rgba(255, 99, 132, 1)', borderWidth: 1 },
+                    { label: 'Остаток бюджета', data: remaining, type: 'line', borderColor: 'rgba(75, 192, 192, 1)', backgroundColor: 'rgba(75, 192, 192, 0.2)', fill: false, tension: 0.1 }
                 ]
             },
-            options: {
-                responsive: true, 
-                maintainAspectRatio: false,
-                scales: { 
-                    y: { 
-                        beginAtZero: true, 
-                        title: { display: true, text: 'Сумма' } 
-                    } 
-                },
-                plugins: {
-                    tooltip: { 
-                        callbacks: { 
-                            label: function(context) { 
-                                let label = context.dataset.label || ''; 
-                                if (label) { label += ': '; } 
-                                label += context.raw.toLocaleString('ru-RU'); 
-                                return label; 
-                            } 
-                        } 
-                    }
-                }
-            }
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, title: { display: true, text: 'Сумма' } } }, plugins: { tooltip: { callbacks: { label: function(context) { return `${context.dataset.label}: ${context.raw.toLocaleString('ru-RU')}`; } } } } }
         });
     }
-
-    function renderBudgetDetailTable(data) {
-        const tableBody = document.querySelector('#budget-detail-table tbody');
-        if (!tableBody) return;
-        
-        tableBody.innerHTML = '';
-        if (!data || data.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Нет данных</td></tr>';
-            return;
-        }
-        
-        // Получаем названия филиалов для отображения
-        data.forEach(item => {
-            const row = document.createElement('tr');
-            const branchName = mockData.branches.find(b => b.id === item.branch)?.name || item.branch;
-            row.innerHTML = `
-                <td>${branchName}</td>
-                <td>${item.period}</td>
-                <td>${item.planned.toLocaleString('ru-RU')}</td>
-                <td>${item.actual.toLocaleString('ru-RU')}</td>
-                <td>${item.remaining.toLocaleString('ru-RU')}</td>
-                <td>${item.executionPercent.toFixed(1)}%</td>
-            `;
-            tableBody.appendChild(row);
-        });
-    }
-
+    
     function renderOrderProposalTable(data) {
         const tableBody = document.querySelector('#order-proposal-table tbody');
         if (!tableBody) return;
-        
         tableBody.innerHTML = '';
-        if (!data || data.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="7" style="text-align: center;">Нет данных</td></tr>';
-            return;
-        }
         data.forEach(item => {
             const row = document.createElement('tr');
-            row.innerHTML = `
-                <td>${item.name} (${item.sku})</td>
-                <td>${item.stock}</td>
-                <td>${item.forecast}</td>
-                <td>${item.inTransit}</td>
-                <td>${item.recommended}</td>
-                <td><input type="number" value="${item.recommended}" min="0" style="width: 80px; padding: 5px; border: 1px solid #ccc; border-radius: 4px;"></td>
-                <td>${item.basis}</td>
-            `;
+            row.innerHTML = `<td>${item.name} (${item.sku})</td><td>${item.stock}</td><td>${item.forecast}</td><td>${item.inTransit}</td><td>${item.recommended}</td><td><input type="number" value="${item.recommended}" min="0" style="width:70px;padding:4px;"></td><td>${item.basis}</td>`;
             tableBody.appendChild(row);
         });
+        makeTableSortable('#order-proposal-table');
     }
-
-    // --- Функции фильтрации данных ---
-
-    function filterSuppliers(filters) {
-        console.log("Filtering suppliers with:", filters);
-        return mockData.suppliers.filter(supplier => {
-            const matchesBranch = filters.branch === 'all' || supplier.branch === filters.branch;
-            const matchesCategory = filters.category === 'all' || supplier.category === filters.category;
-            return matchesBranch && matchesCategory;
-        });
-    }
-
-    function filterBudgetExecution(filters) {
-        console.log("Filtering budget execution with:", filters);
-        return mockData.budgetExecution.filter(item => {
-            const matchesBranch = filters.branch === 'all' || item.branch === filters.branch;
-            return matchesBranch;
-        });
-    }
-
-    // --- Функции загрузки и отрисовки контента страницы ---
-
-    function loadPageContent(pageId) {
-        console.log(`Loading content for page: ${pageId}`);
-
-        // Уничтожаем графики, если они существуют
-        if (window.priceDeliveryChartInstance) {
-            window.priceDeliveryChartInstance.destroy();
-            window.priceDeliveryChartInstance = null;
-        }
-        if (window.budgetExecutionChartInstance) {
-            window.budgetExecutionChartInstance.destroy();
-            window.budgetExecutionChartInstance = null;
-        }
-
-        // Очищаем тела таблиц перед отрисовкой новых данных
-        document.querySelectorAll('.widget table tbody').forEach(tbody => tbody.innerHTML = '');
-
-        switch (pageId) {
-            case 'supplier-analytics':
-                const filteredSuppliers = filterSuppliers(currentSupplierFilters);
-                renderSupplierKPITable(filteredSuppliers);
-                renderPriceDeliveryChart(filteredSuppliers);
-                break;
-            case 'budget-pf':
-                const filteredBudget = filterBudgetExecution(currentBudgetFilters);
-                renderBudgetDetailTable(filteredBudget);
-                // Передаем выбранный филиал в график
-                renderBudgetExecutionChart(currentBudgetFilters.branch);
-                break;
-            case 'order-recommendations':
-                renderOrderProposalTable(mockData.orderProposals);
-                break;
-            default:
-                break;
-        }
-    }
-
-    // --- Инициализация приложения ---
-
-    // Заполнение фильтров (селектов)
-    const supplierCategoryFilter = document.getElementById('supplier-category');
-    if (supplierCategoryFilter) {
-        // Используем categoryNames для отображения на русском
-        Object.entries(mockData.categoryNames).forEach(([value, name]) => {
-            const option = document.createElement('option');
-            option.value = value;
-            option.textContent = name;
-            supplierCategoryFilter.appendChild(option);
-        });
-    }
-
-    const supplierBranchFilter = document.getElementById('supplier-branch');
-    const budgetBranchFilter = document.getElementById('budget-branch');
-    const orderBranchFilter = document.getElementById('order-branch');
     
-    [supplierBranchFilter, budgetBranchFilter, orderBranchFilter].forEach(filter => {
+    const modal = document.getElementById('supplier-modal');
+    document.getElementById('add-supplier-btn')?.addEventListener('click', () => modal.classList.add('active'));
+    document.getElementById('close-modal-btn')?.addEventListener('click', () => modal.classList.remove('active'));
+    
+    document.getElementById('save-supplier-btn')?.addEventListener('click', () => {
+        const name = document.getElementById('new-supplier-name').value.trim();
+        const price = parseFloat(document.getElementById('new-supplier-price').value);
+        const delivery = parseInt(document.getElementById('new-supplier-delivery').value);
+        const missed = parseInt(document.getElementById('new-supplier-missed').value);
+        const rating = parseFloat(document.getElementById('new-supplier-rating').value);
+        const category = document.getElementById('new-supplier-category').value;
+        const branch = document.getElementById('new-supplier-branch').value;
+        
+        if (!name || isNaN(price) || isNaN(delivery) || isNaN(missed) || isNaN(rating)) {
+            showNotification('Заполните все поля корректно', 'warning');
+            return;
+        }
+        
+        suppliersData.push({ id: nextId++, name, avgPrice: price, avgDelivery: delivery, missedDeadlines: missed, rating, category, branch });
+        applyFiltersAndRender();
+        updateCharts();
+        modal.classList.remove('active');
+        document.getElementById('new-supplier-name').value = '';
+        document.getElementById('new-supplier-price').value = '';
+        document.getElementById('new-supplier-delivery').value = '';
+        document.getElementById('new-supplier-missed').value = '';
+        document.getElementById('new-supplier-rating').value = '';
+        showNotification('Поставщик добавлен', 'success');
+    });
+    
+    document.getElementById('apply-supplier-filters')?.addEventListener('click', () => {
+        applyFiltersAndRender();
+        updateCharts();
+        showNotification('Фильтры применены', 'success');
+    });
+    
+    document.getElementById('apply-budget-filters')?.addEventListener('click', () => {
+        const branch = document.getElementById('budget-branch').value;
+        renderBudgetDetailTable(branch === 'all' ? mockBudget : mockBudget.filter(b => b.branch === branch));
+        renderBudgetExecutionChart(branch);
+        showNotification('Фильтры бюджета применены', 'success');
+    });
+    
+    document.getElementById('transfer-to-1c')?.addEventListener('click', () => {
+        const proposals = [];
+        document.querySelectorAll('#order-proposal-table tbody tr').forEach(row => {
+            const input = row.cells[5]?.querySelector('input');
+            if (input && parseInt(input.value) > 0) {
+                const skuMatch = row.cells[0].innerText.match(/\(([^)]+)\)/);
+                proposals.push({ sku: skuMatch ? skuMatch[1] : 'N/A', quantity: parseInt(input.value) });
+            }
+        });
+        if (proposals.length === 0) showNotification('Нет товаров для передачи', 'warning');
+        else {
+            console.log('Transferring to 1C:', proposals);
+            showNotification(`Передано ${proposals.length} позиций в 1С`, 'success');
+        }
+    });
+    
+    // ИСПРАВЛЕННЫЙ ЭКСПОРТ - по активной странице
+    document.getElementById('global-export-btn')?.addEventListener('click', () => {
+        const activePage = document.querySelector('.page.active');
+        const pageId = activePage?.id;
+        let worksheetData = [];
+        let sheetName = '';
+        
+        if (pageId === 'supplier-analytics') {
+            const table = document.querySelector('#supplier-kpi-table');
+            if (table) {
+                const rows = table.querySelectorAll('tr');
+                rows.forEach(row => {
+                    const rowData = [];
+                    row.querySelectorAll('th, td').forEach(cell => {
+                        if (cell.classList?.contains('supplier-actions')) return;
+                        let text = cell.innerText.trim();
+                        text = text.replace(/[↓↑⇅]/g, '').trim();
+                        if (text && !text.includes('Редактировать') && !text.includes('Удалить')) {
+                            rowData.push(text);
+                        }
+                    });
+                    if (rowData.length > 0) worksheetData.push(rowData);
+                });
+                sheetName = 'Аналитика_поставщиков';
+            }
+        } 
+        else if (pageId === 'budget-pf') {
+            const table = document.querySelector('#budget-detail-table');
+            if (table) {
+                const rows = table.querySelectorAll('tr');
+                rows.forEach(row => {
+                    const rowData = [];
+                    row.querySelectorAll('th, td').forEach(cell => {
+                        let text = cell.innerText.trim();
+                        text = text.replace(/[↓↑⇅]/g, '').trim();
+                        if (text) rowData.push(text);
+                    });
+                    if (rowData.length > 0) worksheetData.push(rowData);
+                });
+                sheetName = 'План_факт_бюджета';
+            }
+        } 
+        else if (pageId === 'order-recommendations') {
+            const table = document.querySelector('#order-proposal-table');
+            if (table) {
+                const rows = table.querySelectorAll('tr');
+                rows.forEach(row => {
+                    const rowData = [];
+                    row.querySelectorAll('th, td').forEach((cell, index) => {
+                        if (index === 5 && cell.querySelector('input')) {
+                            rowData.push(cell.querySelector('input').value);
+                        } else {
+                            let text = cell.innerText.trim();
+                            text = text.replace(/[↓↑⇅]/g, '').trim();
+                            if (text) rowData.push(text);
+                        }
+                    });
+                    if (rowData.length > 0) worksheetData.push(rowData);
+                });
+                sheetName = 'Рекомендации_по_закупкам';
+            }
+        }
+        
+        if (worksheetData.length === 0) {
+            showNotification('Нет данных для экспорта', 'warning');
+            return;
+        }
+        
+        const ws = XLSX.utils.aoa_to_sheet(worksheetData);
+        ws['!cols'] = worksheetData[0]?.map(() => ({ wch: 20 })) || [];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        XLSX.writeFile(wb, `${sheetName}_${new Date().toISOString().slice(0,19)}.xlsx`);
+        showNotification(`✅ Экспорт "${sheetName}" завершен`, 'success');
+    });
+    
+    const catFilter = document.getElementById('supplier-category');
+    if (catFilter) {
+        catFilter.innerHTML = '<option value="all">Все</option>';
+        Object.entries(categoryNames).forEach(([val, name]) => {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = name;
+            catFilter.appendChild(opt);
+        });
+    }
+    
+    ['supplier-branch', 'budget-branch', 'order-branch'].forEach(id => {
+        const filter = document.getElementById(id);
         if (filter) {
-            mockData.branches.forEach(branch => {
-                const option = document.createElement('option');
-                option.value = branch.id;
-                option.textContent = branch.name;
-                filter.appendChild(option);
+            filter.innerHTML = '<option value="all">Все</option>';
+            Object.entries(branchNames).forEach(([val, name]) => {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = name;
+                filter.appendChild(opt);
             });
         }
     });
-
-    // --- Обработчики для кнопок "Применить фильтры" ---
-
-    // Фильтры для "Аналитика Поставщиков"
-    const applySupplierFiltersBtn = document.getElementById('apply-supplier-filters');
-    if (applySupplierFiltersBtn) {
-        applySupplierFiltersBtn.addEventListener('click', () => {
-            currentSupplierFilters.period = document.getElementById('supplier-period').value;
-            currentSupplierFilters.category = document.getElementById('supplier-category').value;
-            currentSupplierFilters.branch = document.getElementById('supplier-branch').value;
-            console.log("Applying supplier filters:", currentSupplierFilters);
-
-            const filteredSuppliers = filterSuppliers(currentSupplierFilters);
-            renderSupplierKPITable(filteredSuppliers);
-            renderPriceDeliveryChart(filteredSuppliers);
-        });
+    
+    const navItems = document.querySelectorAll('.nav-item');
+    const pages = document.querySelectorAll('.page');
+    let currentPage = 'supplier-analytics';
+    
+    function setActivePage(pageId) {
+        navItems.forEach(n => n.classList.remove('active'));
+        pages.forEach(p => p.classList.remove('active'));
+        document.querySelector(`.nav-item[data-page="${pageId}"]`)?.classList.add('active');
+        document.getElementById(pageId)?.classList.add('active');
+        currentPage = pageId;
     }
-
-    // Фильтры для "План-факт Бюджета"
-    const applyBudgetFiltersBtn = document.getElementById('apply-budget-filters');
-    if (applyBudgetFiltersBtn) {
-        applyBudgetFiltersBtn.addEventListener('click', () => {
-            currentBudgetFilters.period = document.getElementById('budget-period').value;
-            currentBudgetFilters.branch = document.getElementById('budget-branch').value;
-            console.log("Applying budget filters:", currentBudgetFilters);
-
-            const filteredBudget = filterBudgetExecution(currentBudgetFilters);
-            renderBudgetDetailTable(filteredBudget);
-            // Передаем выбранный филиал в график
-            renderBudgetExecutionChart(currentBudgetFilters.branch);
-        });
-    }
-
-    // Обработчик для кнопки "Перенести в 1С"
-    const transferBtn = document.getElementById('transfer-to-1c');
-    if (transferBtn) {
-        transferBtn.addEventListener('click', () => {
-            const proposals = [];
-            document.querySelectorAll('#order-proposal-table tbody tr').forEach(row => {
-                const nameCell = row.cells[0].textContent;
-                const skuMatch = nameCell.match(/\(([^)]+)\)/);
-                const sku = skuMatch ? skuMatch[1] : 'N/A';
-
-                const inputElement = row.cells[5].querySelector('input[type="number"]');
-                const quantity = parseInt(inputElement.value);
-                if (quantity > 0) {
-                    proposals.push({ sku: sku, quantity: quantity });
+    
+    navItems.forEach(item => {
+        item.addEventListener('click', () => {
+            const target = item.dataset.page;
+            if (target !== currentPage) {
+                setActivePage(target);
+                if (target === 'supplier-analytics') {
+                    applyFiltersAndRender();
+                    updateCharts();
+                } else if (target === 'budget-pf') {
+                    renderBudgetDetailTable(mockBudget);
+                    renderBudgetExecutionChart('all');
+                } else if (target === 'order-recommendations') {
+                    renderOrderProposalTable(orderProposals);
                 }
-            });
-            console.log("Transferring to 1C:", proposals);
-            alert(`Данные для передачи в 1С:\n${JSON.stringify(proposals, null, 2)}`);
+            }
         });
-    }
-
-    // --- Первоначальная загрузка ---
-    setActivePage(currentPageId);
-    loadPageContent(currentPageId);
+    });
+    
+    applyFiltersAndRender();
+    updateCharts();
+    renderBudgetDetailTable(mockBudget);
+    renderBudgetExecutionChart('all');
+    renderOrderProposalTable(orderProposals);
+    updateLastUpdateTime();
 });
